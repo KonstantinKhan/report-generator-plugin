@@ -10,6 +10,8 @@ namespace ExternalApiPlugin
     {
         private const string FileName = "server-config.json";
         private const string DefaultGroupSpecificationEndpoint = "group-specifications/{versionId}";
+        private const string DefaultPurchasedItemsEndpoint = "purchased-items/{versionId}";
+        private const string DefaultSpecificationsListEndpoint = "specification-lists/{versionId}";
 
         [JsonPropertyName("baseUrl")]
         public string BaseUrl { get; set; }
@@ -20,6 +22,12 @@ namespace ExternalApiPlugin
         // Ключа может не быть в конфигах, установленных до появления групповых отчётов: тогда остаётся значение по умолчанию.
         [JsonPropertyName("groupSpecificationEndpoint")]
         public string GroupSpecificationEndpoint { get; set; } = DefaultGroupSpecificationEndpoint;
+
+        [JsonPropertyName("purchasedItemsEndpoint")]
+        public string PurchasedItemsEndpoint { get; set; } = DefaultPurchasedItemsEndpoint;
+
+        [JsonPropertyName("specificationListEndpoint")]
+        public string SpecificationsListEndpoint { get; set; } = DefaultSpecificationsListEndpoint;
 
         [JsonPropertyName("reportDownloadEndpoint")]
         public string ReportDownloadEndpoint { get; set; } = "reports/{reportId}";
@@ -43,6 +51,14 @@ namespace ExternalApiPlugin
                 case ReportType.GroupSpecificationWithoutPZ:
                     endpoint = GroupSpecificationEndpoint;
                     break;
+                case ReportType.PurchasedItemsWithPZ:
+                case ReportType.PurchasedItemsWithoutPZ:
+                    endpoint = PurchasedItemsEndpoint;
+                    break;
+                case ReportType.SpecificationsListWithPZ:
+                case ReportType.SpecificationsListWithoutPZ:
+                    endpoint = SpecificationsListEndpoint;
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(reportType), reportType, "Для этого типа отчёта нет эндпоинта на сервере");
             }
@@ -51,7 +67,9 @@ namespace ExternalApiPlugin
             var baseUri = new Uri(new Uri(BaseUrl), path);
 
             var withCustomerRepresentative = reportType == ReportType.SpecificationWithPZ
-                || reportType == ReportType.GroupSpecificationWithPZ;
+                || reportType == ReportType.GroupSpecificationWithPZ
+                || reportType == ReportType.PurchasedItemsWithPZ
+                || reportType == ReportType.SpecificationsListWithPZ;
             var customerRepresentative = withCustomerRepresentative ? "true" : "false";
             var uriBuilder = new UriBuilder(baseUri)
             {
@@ -89,6 +107,16 @@ namespace ExternalApiPlugin
             if (string.IsNullOrWhiteSpace(config.GroupSpecificationEndpoint))
             {
                 config.GroupSpecificationEndpoint = DefaultGroupSpecificationEndpoint;
+            }
+
+            if (string.IsNullOrWhiteSpace(config.PurchasedItemsEndpoint))
+            {
+                config.PurchasedItemsEndpoint = DefaultPurchasedItemsEndpoint;
+            }
+
+            if (string.IsNullOrWhiteSpace(config.SpecificationsListEndpoint))
+            {
+                config.SpecificationsListEndpoint = DefaultSpecificationsListEndpoint;
             }
 
             return config;

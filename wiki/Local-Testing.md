@@ -53,7 +53,7 @@ python tools\test_server.py
 }
 ```
 
-`tools/test_server.py` повторяет маршруты боевого `report-server`: `POST /specifications/{versionId}` и `POST /group-specifications/{versionId}` (с query `customerRepresentative`) возвращают JSON с `id`, `GET /reports/{id}` отдаёт PDF-заглушку. Настоящий отчёт этот стенд не формирует — для него нужен реальный `report-generator/report-server`.
+`tools/test_server.py` реализует только `POST /specifications/{versionId}` и `POST /group-specifications/{versionId}` (с query `customerRepresentative`), возвращая JSON с `id`; `GET /reports/{id}` отдаёт PDF-заглушку. Маршруты `purchased-items` и `specification-lists` этот стенд не поддерживает, а PDF не является настоящим отчётом. Для проверки всех четырёх типов отчётов используйте актуальный `report-generator/report-server`; для каждого типа проверьте оба варианта — с ПЗ и без ПЗ (`customerRepresentative=true` и `false`).
 
 Подробнее про поток данных — в [ExternalApiPlugin](ExternalApiPlugin.md).
 

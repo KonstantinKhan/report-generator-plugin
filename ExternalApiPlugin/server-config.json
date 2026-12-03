@@ -2,6 +2,8 @@
   "baseUrl": "http://127.0.0.1:8080/",
   "specificationEndpoint": "specifications/{versionId}",
   "groupSpecificationEndpoint": "group-specifications/{versionId}",
+  "purchasedItemsEndpoint": "purchased-items/{versionId}",
+  "specificationListEndpoint": "specification-lists/{versionId}",
   "reportDownloadEndpoint": "reports/{reportId}",
   "healthEndpoint": "health",
   "timeoutSeconds": 30

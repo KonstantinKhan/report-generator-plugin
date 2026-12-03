@@ -78,7 +78,7 @@ private async void RequestButton_Click(object sender, RoutedEventArgs e)
     _resultBox.Text = "Запрос...";
     try
     {
-        if (!IsSupportedReport(_reportType)) // 4 спецификационных типа; ведомости — заглушка
+        if (!IsSupportedReport(_reportType)) // Защита от неизвестного или неподдерживаемого значения enum
         {
             _resultBox.Text = $"{ReportTypeNames.GetName(_reportType)}\r\n\r\nЭтот отчёт находится в процессе разработки.";
             return;
@@ -110,7 +110,7 @@ private async void RequestButton_Click(object sender, RoutedEventArgs e)
 Важные детали реализации:
 
 - **WPF вместо WinForms.** Окно наследует `Window` из `System.Windows`, layout собран через `Grid` с `RowDefinitions`. UI современнее, лучше масштабируется, проще интегрировать визуальные эффекты.
-- **Поддержка типов отчётов.** Конструктор принимает `ReportType`, заголовок окна показывает название отчёта. Для типов, не входящих в 4 спецификационных (ведомости), показывается заглушка "в разработке".
+- **Поддержка типов отчётов.** Конструктор принимает `ReportType`, заголовок окна показывает название отчёта. Все 8 типов поддерживаются: спецификации и групповые спецификации, ведомости покупных изделий и ведомости спецификаций — с ПЗ и без ПЗ.
 - **Асинхронность.** Обработчик клика — `async void`, запрос идёт через `await client.PostAsync(...)`, а не через блокирующий `.Result`. Это не блокирует UI-поток клиента на время запроса.
 - **`ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12`.** Явно выставляется перед каждым запросом. На .NET Framework в хостовом процессе стороннего приложения нет гарантии, что TLS 1.2 включён по умолчанию.
 - **Форматирование результата.** Метод `FormatResult()` парсит JSON ответ и вытягивает поля `id` и `path` для показа пользователю; если ответ не JSON — показывает как есть.
@@ -121,12 +121,15 @@ private async void RequestButton_Click(object sender, RoutedEventArgs e)
     "baseUrl": "http://127.0.0.1:8080/",
     "specificationEndpoint": "specifications/{versionId}",
     "groupSpecificationEndpoint": "group-specifications/{versionId}",
+    "purchasedItemsEndpoint": "purchased-items/{versionId}",
+    "specificationListEndpoint": "specification-lists/{versionId}",
+    "reportDownloadEndpoint": "reports/{reportId}",
     "healthEndpoint": "health",
     "timeoutSeconds": 30
   }
   ```
 
-  `{versionId}` подставляется id объекта. `healthEndpoint` пока не используется — зарезервирован под проверку доступности. Файл копируется в output через `CopyToOutputDirectory=PreserveNewest` в `.csproj`, редактируется рядом с `.dll` без пересборки.
+  `{versionId}` подставляется id объекта. Для всех четырёх семейств отчётов выполняется `POST`, с явным query `customerRepresentative=true` для вариантов с ПЗ и `false` — без ПЗ. Ключи `groupSpecificationEndpoint`, `purchasedItemsEndpoint` и `specificationListEndpoint` необязательны в старых внешних конфигах и используют значения по умолчанию. `healthEndpoint` пока не используется — зарезервирован под проверку доступности. Файл копируется в output через `CopyToOutputDirectory=PreserveNewest` в `.csproj`, редактируется рядом с `.dll` без пересборки.
 - **Для реального использования** нужно поменять `baseUrl` в `server-config.json` на боевой адрес (см. [Local-Testing](Local-Testing.md), [Network-Constraints](Network-Constraints.md)).
 
 ## См. также

@@ -160,7 +160,11 @@ namespace ExternalApiPlugin
             return reportType == ReportType.SpecificationWithPZ
                 || reportType == ReportType.SpecificationWithoutPZ
                 || reportType == ReportType.GroupSpecificationWithPZ
-                || reportType == ReportType.GroupSpecificationWithoutPZ;
+                || reportType == ReportType.GroupSpecificationWithoutPZ
+                || reportType == ReportType.PurchasedItemsWithPZ
+                || reportType == ReportType.PurchasedItemsWithoutPZ
+                || reportType == ReportType.SpecificationsListWithPZ
+                || reportType == ReportType.SpecificationsListWithoutPZ;
         }
 
         private static bool TryGetReportId(string body, out string id)
