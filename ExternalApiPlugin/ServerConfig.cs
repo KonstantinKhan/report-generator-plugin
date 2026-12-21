@@ -1,11 +1,13 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
 
 namespace ExternalApiPlugin
 {
+    [DataContract]
     internal class ServerConfig
     {
         private const string FileName = "server-config.json";
@@ -13,29 +15,29 @@ namespace ExternalApiPlugin
         private const string DefaultPurchasedItemsEndpoint = "purchased-items/{versionId}";
         private const string DefaultSpecificationsListEndpoint = "specification-lists/{versionId}";
 
-        [JsonPropertyName("baseUrl")]
+        [DataMember(Name = "baseUrl")]
         public string BaseUrl { get; set; }
 
-        [JsonPropertyName("specificationEndpoint")]
+        [DataMember(Name = "specificationEndpoint")]
         public string SpecificationEndpoint { get; set; }
 
         // Ключа может не быть в конфигах, установленных до появления групповых отчётов: тогда остаётся значение по умолчанию.
-        [JsonPropertyName("groupSpecificationEndpoint")]
+        [DataMember(Name = "groupSpecificationEndpoint")]
         public string GroupSpecificationEndpoint { get; set; } = DefaultGroupSpecificationEndpoint;
 
-        [JsonPropertyName("purchasedItemsEndpoint")]
+        [DataMember(Name = "purchasedItemsEndpoint")]
         public string PurchasedItemsEndpoint { get; set; } = DefaultPurchasedItemsEndpoint;
 
-        [JsonPropertyName("specificationListEndpoint")]
+        [DataMember(Name = "specificationListEndpoint")]
         public string SpecificationsListEndpoint { get; set; } = DefaultSpecificationsListEndpoint;
 
-        [JsonPropertyName("reportDownloadEndpoint")]
+        [DataMember(Name = "reportDownloadEndpoint")]
         public string ReportDownloadEndpoint { get; set; } = "reports/{reportId}";
 
-        [JsonPropertyName("healthEndpoint")]
+        [DataMember(Name = "healthEndpoint")]
         public string HealthEndpoint { get; set; }
 
-        [JsonPropertyName("timeoutSeconds")]
+        [DataMember(Name = "timeoutSeconds")]
         public int TimeoutSeconds { get; set; } = 30;
 
         public Uri BuildReportUrl(long versionId, ReportType reportType)
@@ -85,6 +87,14 @@ namespace ExternalApiPlugin
             return new Uri(new Uri(BaseUrl), path);
         }
 
+        [OnDeserializing]
+        private void SetDefaults(StreamingContext context)
+        {
+            // DataContractJsonSerializer skips property initializers.
+            TimeoutSeconds = 30;
+            ReportDownloadEndpoint = "reports/{reportId}";
+        }
+
         public static ServerConfig Load()
         {
             var assemblyDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
@@ -96,7 +106,11 @@ namespace ExternalApiPlugin
             }
 
             var json = File.ReadAllText(path);
-            var config = JsonSerializer.Deserialize<ServerConfig>(json);
+            ServerConfig config;
+            using (var input = new MemoryStream(Encoding.UTF8.GetBytes(json)))
+            {
+                config = (ServerConfig)new DataContractJsonSerializer(typeof(ServerConfig)).ReadObject(input);
+            }
 
             if (config == null || string.IsNullOrWhiteSpace(config.BaseUrl) || string.IsNullOrWhiteSpace(config.SpecificationEndpoint))
             {

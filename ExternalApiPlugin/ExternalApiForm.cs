@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
-using System.Text.Json;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -167,20 +169,25 @@ namespace ExternalApiPlugin
                 || reportType == ReportType.SpecificationsListWithoutPZ;
         }
 
+        [DataContract]
+        private sealed class ReportResponse
+        {
+            [DataMember(Name = "id")]
+            public object Id { get; set; }
+        }
+
         private static bool TryGetReportId(string body, out string id)
         {
             id = null;
             try
             {
-                using (var doc = JsonDocument.Parse(body))
+                using (var input = new MemoryStream(Encoding.UTF8.GetBytes(body ?? "")))
                 {
-                    if (doc.RootElement.TryGetProperty("id", out var idProp) && idProp.ValueKind == JsonValueKind.String)
-                    {
-                        id = idProp.GetString();
-                    }
+                    var serializer = new DataContractJsonSerializer(typeof(ReportResponse));
+                    id = (serializer.ReadObject(input) as ReportResponse)?.Id as string;
                 }
             }
-            catch (JsonException)
+            catch (SerializationException)
             {
             }
 
